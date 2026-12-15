@@ -1,0 +1,806 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-title" content="Coding Shorts">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#08090b">
+<meta name="workspace" content="<!--WORKSPACE-->">
+<title><!--PROJECT--></title>
+<style>
+  body {
+    margin: 0;
+    height: 100vh;
+    height: 100dvh;
+    --width: min(100%, 56.25dvh);
+    overflow: hidden;
+    overscroll-behavior: none;
+    background: #08090b;
+    color: #fff;
+    font: 500 14px -apple-system, system-ui, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+  @media (orientation: portrait) and (max-width: 550px) {
+    body { --width: 100%; }
+  }
+  header, footer {
+    position: fixed;
+    left: 0;
+    right: 0;
+    z-index: 3;
+    text-shadow: 0 1px 5px #0009;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    width: var(--width);
+    margin-inline: auto;
+    box-sizing: border-box;
+  }
+  header {
+    top: 0;
+    padding: calc(env(safe-area-inset-top) + 10px) 16px 38px;
+    background: linear-gradient(#000a, #0006 52%, transparent);
+    gap: 7px;
+  }
+  header svg { flex-shrink: 0; }
+  #identity { position: relative; display: flex; align-items: center; gap: 7px; min-width: 0; }
+  #projects {
+    position: absolute;
+    inset: -10px 0;
+    width: 100%;
+    height: 44px;
+    opacity: 0;
+    pointer-events: auto;
+    cursor: pointer;
+    font-size: 16px;
+  }
+  #identity:focus-within { outline: 2px solid #ffbc80; outline-offset: 3px; }
+  #identity svg:last-child { color: white; width: 15px; }
+  #refresh {
+    pointer-events: auto;
+    margin: -10px -8px -10px -2px;
+    filter: drop-shadow(0 1px 3px #0009);
+  }
+  #refresh svg { width: 20px; color: white; fill: none; }
+  #refresh[hidden], #reply[hidden], #projects[hidden] + svg { display: none; }
+  #reply {
+    position: fixed;
+    top: 56%;
+    right: calc((100% - var(--width)) / 2 + 5px);
+    translate: 0 -50%;
+    z-index: 4;
+    min-height: 54px;
+    min-width: 48px;
+    filter: drop-shadow(0 2px 3px #0008);
+  }
+  #reply svg { width: 34px; height: 34px; }
+  #notice {
+    position: fixed;
+    z-index: 5;
+    top: calc(env(safe-area-inset-top) + 60px);
+    left: 50%;
+    translate: -50% 0;
+    width: max-content;
+    max-width: 80%;
+    font-size: 13px;
+    background: #17181ded;
+    padding: 9px 16px;
+    border-radius: 20px;
+    pointer-events: none;
+  }
+  #notice:empty { display: none; }
+  header strong, header span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  header strong { font-size: 15px; letter-spacing: -.3px; }
+  header span { margin-left: auto; max-width: 42%; color: #ffffffe6; font-size: 12px; }
+  main {
+    position: relative;
+    height: 100%;
+    overflow-y: auto;
+    scroll-snap-type: y mandatory;
+    scrollbar-width: none;
+    overscroll-behavior: contain;
+  }
+  main::-webkit-scrollbar, .photos::-webkit-scrollbar { display: none; }
+  section { position: relative; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; }
+  video { display: block; width: var(--width); height: 100%; margin: auto; object-fit: cover; cursor: pointer; }
+  @media (min-aspect-ratio: 2/3) and (orientation: portrait) {
+    video { object-fit: contain; }
+  }
+  video[aria-hidden] { position: absolute; inset: 0; pointer-events: none; }
+  .photos {
+    position: relative;
+    display: flex;
+    height: 100%;
+    width: var(--width);
+    margin: auto;
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    background: linear-gradient(#07152b 20%, #060e1e 80%);
+  }
+  .photos img {
+    flex: 0 0 100%;
+    min-width: 0;
+    height: 100%;
+    object-fit: contain;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    cursor: pointer;
+  }
+  button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: 600 13px -apple-system, system-ui, sans-serif;
+    cursor: pointer;
+  }
+  button:disabled { opacity: .5; cursor: default; }
+  :focus-visible { outline: 2px solid #ffbc80; outline-offset: -2px; }
+  svg { width: 24px; height: 24px; fill: currentColor; }
+  #overlay {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+    pointer-events: none;
+    padding: 21px;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #06070a80;
+    backdrop-filter: blur(8px);
+    opacity: 0;
+    scale: .88;
+  }
+  body.paused:not(.album) #overlay { opacity: 1; scale: 1; }
+  body.paused .pause, body:not(.paused) .play { display: none; }
+  footer {
+    bottom: 0;
+    padding: 36px 8px calc(11px + env(safe-area-inset-bottom));
+    justify-content: space-between;
+    background: linear-gradient(transparent, #0006 52%, #0009);
+  }
+  footer button, footer input { pointer-events: auto; filter: drop-shadow(0 1px 3px #0005); }
+  body.album #seek, body.album #clock, body.album output, #play:disabled, #pages { display: none; }
+  body.album #pages {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  body.album #counter {
+    position: absolute; bottom: 38px; white-space: nowrap;
+  }
+  body.album #sound { margin-left: auto; }
+  body.album #sound span { display: none; }
+  #pages svg { width: 18px; }
+  #pages button:disabled { opacity: .25; }
+  #dots { display: flex; gap: 7px; }
+  #dots i { width: 6px; height: 6px; border-radius: 50%; background: #555860; }
+  #dots .current { background: white; }
+  #counter { font-size: 12px; color: #d3d4d7; font-variant-numeric: tabular-nums; }
+  #seek {
+    --played: 0%;
+    position: absolute;
+    bottom: calc(6px + env(safe-area-inset-bottom));
+    left: 16px;
+    translate: 0 50%;
+    width: calc(100% - 32px);
+    margin: 0;
+    height: 28px;
+    appearance: none;
+    cursor: pointer;
+    background: linear-gradient(to right, white var(--played), #ffffff45 var(--played)) center / 100% 2px no-repeat;
+  }
+  #seek::-webkit-slider-thumb {
+    appearance: none;
+    border-radius: 50%;
+    width: 7px;
+    height: 7px;
+    background: white;
+  }
+  #seek::-moz-range-thumb { border-radius: 50%; width: 7px; height: 7px; border: 0; background: white; }
+  #seek:active::-webkit-slider-thumb { transform: scale(1.7); }
+  #clock, output { font: 12px Menlo, Consolas, monospace; color: #fff; white-space: nowrap; }
+  #clock { margin-right: auto; }
+  output { position: absolute; left: 50%; translate: -50% 0; }
+  #sound { padding-inline: 8px; }
+  body:not(.paused) #clock { visibility: hidden; }
+  #sound[aria-pressed="true"] .off, #sound:not([aria-pressed="true"]) .on,
+  #sound:disabled svg { display: none; }
+  #sound:disabled { opacity: .75; }
+  #composer {
+    position: fixed;
+    inset: auto 0 var(--keyboard, 0px);
+    box-sizing: border-box;
+    width: min(100%, 480px);
+    max-width: none;
+    max-height: calc(var(--available, 100dvh) - env(safe-area-inset-top) - 8px);
+    margin: 0 auto;
+    padding: 0 0 calc(12px + env(safe-area-inset-bottom));
+    border: 0;
+    border-radius: 19px 19px 0 0;
+    background: #18181a;
+    color: #fff;
+    color-scheme: dark;
+    overscroll-behavior: contain;
+    font-family: -apple-system, system-ui, sans-serif;
+  }
+  #composer::backdrop { background: #0006; }
+  #composer[open] { display: flex; flex-direction: column; }
+  body:has(#composer[open]) #overlay { opacity: 0; }
+  #grab { flex: none; padding-top: 9px; touch-action: none; }
+  #grab::before { content: ''; display: block; width: 35px; height: 4px; background: #ffffff47; border-radius: 4px; margin: auto; }
+  #recipient { font-size: 16px; font-weight: 650; margin: 13px 44px 15px; text-align: center; }
+  #close { position: absolute; top: 13px; right: 6px; }
+  #close svg { width: 17px; }
+  #context { border-top: 1px solid #ffffff12; padding: 18px 17px; overflow-wrap: anywhere; }
+  #thread { font-size: 15px; line-height: 1.4; }
+  #sessionInfo { color: #aaaab2; font-size: 13px; margin: 4px 0 0; }
+  #sessionInfo:has(#session:empty):has(#mode:empty) { display: none; }
+  #session a { color: #9dcaff; text-underline-offset: 3px; }
+  #activity { overflow-y: auto; padding: 0 17px; max-height: 26dvh; }
+  #activity p { font-size: 15px; margin: 5px 0 13px; overflow-wrap: anywhere; white-space: pre-wrap; }
+  #activity small { color: #acadb3; font-size: 13px; }
+  #draft { padding: 0 12px; }
+  #hint { color: #bcbcc1; font-size: 13px; margin: 0 5px 13px; line-height: 1.4; }
+  #inputRow { display: flex; gap: 9px; justify-content: space-between; align-items: flex-end; }
+  #message {
+    flex: 1;
+    min-width: 0;
+    box-sizing: border-box;
+    resize: none;
+    min-height: 44px;
+    max-height: min(134px, 25dvh);
+    border: 0;
+    background: #303035;
+    color: white;
+    padding: 11px 16px;
+    border-radius: 22px;
+    font: 16px/22px -apple-system, system-ui, sans-serif;
+  }
+  #message::placeholder { color: #b3b3b7; }
+  #message:focus-visible { outline: none; box-shadow: inset 0 0 0 1px #ffffff38; }
+  #send { min-width: 44px; height: 44px; border-radius: 50%; background: #fe345e; }
+  #send:disabled { background: #48484e; opacity: .8; }
+  #send svg { width: 23px; height: 23px; }
+  #mode { color: #c5c6cd; }
+  #session:not(:empty) + #mode:not(:empty)::before { content: ' · '; }
+  #result { display: block; margin: 10px 6px 0; font-size: 13px; color: #c5e8ce; overflow-wrap: anywhere; }
+  #result:empty, #composer.unpaired #inputRow { display: none; }
+  #result.error { color: #ffabb7; }
+  #composer.link-only #draft { display: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    #composer[open] { animation: lift .19s ease-out; }
+    @keyframes lift { from { transform: translateY(100%); } }
+    #refresh.busy svg { animation: spin .45s ease-out; }
+    @keyframes spin { to { rotate: 360deg; } }
+  }
+  nav { display: none; }
+  @media (min-width: 560px) and (hover: hover) {
+    nav:not([hidden]) {
+      display: grid;
+      gap: 12px;
+      position: fixed;
+      left: min(calc(50% + var(--width) / 2 + 20px), 100% - 56px);
+      top: 50%;
+      translate: 0 -50%;
+    }
+    nav button { background: #ffffff10; border-radius: 50%; }
+    nav button:enabled:hover { background: #ffffff24; }
+  }
+  @media (max-width: 360px) {
+    #clock { font-size: 11px; }
+    #sound { font-size: 12px; gap: 5px; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    main, .photos { scroll-behavior: smooth; }
+    #overlay { transition: opacity .16s, scale .2s; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div id="identity">
+  <strong><!--PROJECT--></strong>
+  <select id="projects" aria-label="Jump to project" hidden></select>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9 12 16 19 9" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>
+  </div>
+  <span><!--WORKSPACE--></span>
+  <button id="refresh" aria-label="Refresh feed" hidden>
+    <svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M20 10a8.3 8.3 0 1 0-1.6 7.3M20 4v6h-6"/>
+    </svg>
+  </button>
+</header>
+<button id="reply" aria-label="Reply" hidden>
+  <svg viewBox="0 0 36 36" aria-hidden="true">
+    <path fill-rule="evenodd" d="M18 3C8.7 3 2 9 2 16.7c0 6.7 5 11.6 12 13l1.8 4c.25.6 1 .8 1.6.5 9.7-5.3 16.6-10 16.6-17.5C34 9 27.1 3 18 3ZM9 16.5a2 2 0 1 0 4 0 2 2 0 1 0-4 0m7 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0m7 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/>
+  </svg>
+</button>
+<div id="notice" role="status"></div>
+<main><!--REELS--></main>
+<script type="application/json" id="slides"><!--SLIDES--></script>
+<svg id="overlay" viewBox="0 0 24 24" aria-hidden="true"><path id="triangle" d="M6 4Q6 1.8 8 3L21 11Q22.5 12 21 13L8 21Q6 22.2 6 20Z"/></svg>
+<footer>
+  <div id="pages" role="group" aria-label="Photos">
+    <button id="left" aria-label="Previous photo">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12 15 19" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+    </button>
+    <div id="dots" aria-hidden="true"></div>
+    <span id="counter" role="status"></span>
+    <button id="right" aria-label="Next photo">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 16 12 9 19" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+    </button>
+  </div>
+  <input id="seek" aria-label="Seek" type="range" min="0" max="1" value="0" step="0.1">
+  <button id="play" aria-label="Play">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <use class="play" href="#triangle"/>
+      <path class="pause" d="M5 4h5v16H5zm9 0h5v16h-5z"/>
+    </svg>
+  </button>
+  <span id="clock"></span>
+  <output></output>
+  <button id="sound" aria-label="Sound" aria-pressed="false">
+    <span>Unmute</span>
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M2 8h4l6-5v18l-6-5H2Z"/>
+      <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path class="off" d="m16 9 6 6m0-6-6 6"/>
+        <path class="on" d="M15.5 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>
+      </g>
+    </svg>
+  </button>
+</footer>
+<nav aria-label="Reels">
+  <button id="prev" aria-label="Previous reel">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15 12 8 19 15" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+  </button>
+  <button id="next" aria-label="Next reel">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9 12 16 19 9" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+  </button>
+</nav>
+<dialog id="composer" aria-labelledby="recipient">
+  <button id="close" aria-label="Close reply">
+    <svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+      <path d="m5 5 14 14m0-14L5 19"/>
+    </svg>
+  </button>
+  <div id="grab"><h2 id="recipient"></h2></div>
+  <div id="context">
+    <div id="thread"></div>
+    <div id="sessionInfo"><span id="session"></span><span id="mode"></span></div>
+  </div>
+  <div id="activity"></div>
+  <div id="draft">
+    <p id="hint"></p>
+    <div id="inputRow">
+      <textarea id="message" rows="1" maxlength="2000" aria-label="Follow-up task" aria-describedby="hint"
+                placeholder="Type or dictate a task…" autofocus></textarea>
+      <button id="send" disabled aria-label="Send">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path fill="none" d="M12 20V4m-7 7 7-7 7 7"/>
+        </svg>
+      </button>
+    </div>
+    <span id="result" role="status"></span>
+  </div>
+</dialog>
+<script>
+  const feed = document.querySelector('main');
+  const reels = [...feed.querySelectorAll('video')];
+  const play = document.querySelector('#play');
+  const seek = document.querySelector('#seek');
+  const clock = document.querySelector('#clock');
+  const sound = document.querySelector('#sound');
+  const prev = document.querySelector('#prev');
+  const next = document.querySelector('#next');
+  const left = document.querySelector('#left');
+  const right = document.querySelector('#right');
+  const dots = document.querySelector('#dots');
+  const counter = document.querySelector('#counter');
+  const position = document.querySelector('output');
+  const projects = document.querySelector('#projects');
+  const reply = document.querySelector('#reply');
+  const composer = document.querySelector('#composer');
+  const message = document.querySelector('#message');
+  const send = document.querySelector('#send');
+  const result = document.querySelector('#result');
+  const soundKey = 'reels:sound:' + location.pathname;
+  const albums = new Map();
+  let active;
+  let muted = true;
+  let resume = document.hidden;
+  try { muted = localStorage.getItem(soundKey) !== 'on'; } catch {}
+
+  const groups = new Map();
+  for (const section of feed.children) {
+    const {group, project, workspace} = section.dataset;
+    if (!group || groups.has(group)) continue;
+    groups.set(group, section);
+    projects.add(new Option([project, workspace].filter(Boolean).join(' · '), group));
+  }
+  projects.hidden = groups.size < 2;
+  projects.onchange = () => {
+    groups.get(projects.value).scrollIntoView({behavior: 'instant'});
+    activate();
+    projects.blur();
+  };
+
+  function sessionLink(sessionUrl) {
+    if (!sessionUrl) return;
+    let url;
+    try { url = new URL(sessionUrl); } catch { return; }
+    if (url.username || url.password) return;
+    if (url.origin === 'https://claude.ai' && /^\/code\/[^/]+/.test(url.pathname)) return url.href;
+    if (url.origin === 'https://chatgpt.com' && /^\/codex\/[^/]+/.test(url.pathname)) return url.href;
+  }
+
+  function showProject({group, project, workspace, agent, post, sessionUrl}) {
+    if (group) {
+      document.querySelector('header strong').textContent = project;
+      document.querySelector('header span').textContent = workspace;
+      projects.value = group;
+    }
+    reply.hidden = !agent || (!post && !sessionLink(sessionUrl));
+    if (agent) reply.setAttribute('aria-label', post ? 'Reply to ' + agent : agent + ' session');
+  }
+
+  function showSession({agent, sessionTitle, sessionUrl, project, mode}) {
+    composer.classList.toggle('link-only', !post);
+    document.querySelector('#recipient').textContent = reply.getAttribute('aria-label');
+    send.setAttribute('aria-label', 'Send to ' + agent);
+    document.querySelector('#thread').textContent = sessionTitle || project;
+    document.querySelector('#mode').textContent = mode === 'poteto-mode' ? 'poteto-mode' : '';
+    const session = document.querySelector('#session');
+    session.textContent = sessionTitle ? project : '';
+    const url = sessionLink(sessionUrl);
+    if (!url) return;
+    const link = document.createElement('a');
+    link.href = url;
+    link.rel = 'noopener noreferrer';
+    link.target = '_blank';
+    link.textContent = 'Open session';
+    session.replaceChildren(link);
+  }
+
+  const drafts = new Map();
+  const sent = new Map();
+  function showActivity() {
+    const activity = document.querySelector('#activity');
+    activity.replaceChildren();
+    for (const text of sent.get(post) || []) {
+      const by = document.createElement('small');
+      by.textContent = 'You';
+      const body = document.createElement('p');
+      body.textContent = text;
+      activity.append(by,body);
+    }
+    activity.scrollTop = activity.scrollHeight;
+  }
+  function fitText() {
+    message.style.height = 'auto';
+    message.style.height = Math.max(44,message.scrollHeight) + 'px';
+  }
+  let post;
+  let wasPlaying;
+
+  function showDraft() {
+    const draft = drafts.get(post);
+    const paired = window.reelsPaired?.();
+    composer.classList.toggle('unpaired', !paired && !draft.text);
+    document.querySelector('#hint').textContent = paired
+      ? 'Sends this task to your Mac.'
+      : 'Scan the pairing QR code on your Mac to reply.';
+    if (message.value !== draft.text) message.value = draft.text;
+    message.readOnly = !paired || !!draft.pending;
+    send.disabled = !paired || draft.pending || !draft.text.trim();
+    result.textContent = draft.status;
+    result.classList.toggle('error', !!draft.error);
+  }
+
+  function fitKeyboard() {
+    if (!composer.open || !window.visualViewport) return;
+    const {height, offsetTop} = window.visualViewport;
+    composer.style.setProperty('--available', height + 'px');
+    composer.style.setProperty('--keyboard', Math.max(0, innerHeight - height - offsetTop) + 'px');
+  }
+  window.visualViewport?.addEventListener('resize', fitKeyboard);
+  window.visualViewport?.addEventListener('scroll', fitKeyboard);
+
+  reply.onclick = () => {
+    activate();
+    const data = active.parentElement.dataset;
+    if (reply.hidden) return;
+    wasPlaying = !active.paused;
+    active.pause();
+    post = data.post;
+    showSession(data);
+    if (post) {
+      if (!drafts.has(post)) drafts.set(post, {text: '', status: ''});
+      showDraft();
+    }
+    composer.showModal();
+    showActivity();
+    fitText();
+    fitKeyboard();
+  };
+  document.querySelector('#close').onclick = () => composer.close();
+  const grab = document.querySelector('#grab');
+  let dragY;
+  grab.ontouchstart = event => { dragY = event.touches[0].clientY; };
+  grab.ontouchend = event => { if (event.changedTouches[0].clientY - dragY > 50) composer.close(); };
+  composer.onclick = event => {
+    if (event.target !== composer) return;
+    const bounds = composer.getBoundingClientRect();
+    if (event.clientY < bounds.top || event.clientX < bounds.left || event.clientX > bounds.right) composer.close();
+  };
+  composer.onclose = () => {
+    if (wasPlaying && !play.disabled) start(active);
+  };
+  message.oninput = () => {
+    fitText();
+    drafts.set(post, {text: message.value, status: ''});
+    showDraft();
+  };
+  send.onclick = async () => {
+    const targetPost = post;
+    const draft = drafts.get(targetPost);
+    if (!draft || draft.pending || !draft.text.trim()) return;
+    if (!window.reelsPaired?.()) return showDraft();
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    draft.id ??= Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+    draft.pending = true;
+    draft.error = false;
+    draft.status = 'Sending…';
+    showDraft();
+    try {
+      const data = await window.pairedSend({post, message: draft.text.trim(), id: draft.id}, status => {
+        draft.status = status;
+        if (draft === drafts.get(post)) showDraft();
+      });
+      draft.status = data.message;
+      sent.set(targetPost,[...(sent.get(targetPost) || []),draft.text.trim()]);
+      if (targetPost === post) showActivity();
+      draft.text = '';
+    } catch (error) {
+      draft.status = error.message || 'Check your Mac before sending again.';
+      draft.error = true;
+    } finally {
+      draft.pending = false;
+      if (draft === drafts.get(post)) { showDraft(); fitText(); }
+    }
+  };
+
+  const slides = JSON.parse(document.querySelector('#slides').textContent);
+  for (const reel of reels) {
+    const photos = slides[reel.src.split('/').pop()];
+    if (!photos?.length) continue;
+    const strip = document.createElement('div');
+    strip.className = 'photos';
+    const album = {strip, starts: photos.map(([start]) => start), index: 0};
+    albums.set(reel, album);
+    reel.setAttribute('aria-hidden', 'true');
+    photos.forEach(([, jpeg], i) => {
+      const image = new Image();
+      image.draggable = false;
+      image.alt = `${reel.getAttribute('aria-label')}, photo ${i + 1} of ${photos.length}`;
+      image.src = 'data:image/jpeg;base64,' + jpeg;
+      strip.append(image);
+    });
+    reel.after(strip);
+    strip.onscroll = () => {
+      const index = Math.round(strip.scrollLeft / strip.clientWidth);
+      if (index === album.index || !photos[index]) return;
+      album.index = index;
+      if (active === reel) showPhoto(album);
+    };
+  }
+  document.body.classList.toggle('has-photos', albums.size > 0);
+
+  function movePhoto(step) {
+    const {strip, index} = albums.get(active);
+    strip.scrollTo({left: (index + step) * strip.clientWidth});
+  }
+
+  function showPhoto({starts, index}) {
+    left.disabled = index === 0;
+    right.disabled = index === starts.length - 1;
+    counter.textContent = `Photo ${index + 1} of ${starts.length}`;
+    dots.replaceChildren(...starts.map(() => document.createElement('i')));
+    dots.children[index].className = 'current';
+  }
+
+  function showSound() {
+    const silent = active.hasAttribute('data-silent');
+    sound.disabled = silent;
+    sound.querySelector('span').textContent = silent ? 'Captions' : active.muted ? 'Unmute' : '';
+    sound.setAttribute('aria-label', silent ? 'Captions' : active.muted ? 'Unmute' : 'Mute');
+    if (silent) sound.removeAttribute('aria-pressed');
+    else sound.setAttribute('aria-pressed', String(!active.muted));
+  }
+
+  function showPlayback() {
+    document.body.classList.toggle('paused', active.paused);
+    play.setAttribute('aria-label', active.paused ? 'Play' : 'Pause');
+    progress();
+  }
+
+  function time(seconds) {
+    return Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0');
+  }
+
+  function progress() {
+    if (albums.has(active)) {
+      clock.textContent = '';
+      return;
+    }
+    const duration = active.duration;
+    seek.disabled = !Number.isFinite(duration);
+    clock.textContent = seek.disabled ? '' : time(active.currentTime) + ' / ' + time(duration);
+    if (seek.disabled) return;
+    seek.max = duration;
+    seek.value = active.currentTime;
+    seek.style.setProperty('--played', active.currentTime / duration * 100 + '%');
+    seek.setAttribute('aria-valuetext', clock.textContent);
+  }
+
+  async function start(reel) {
+    if (composer.open || document.hidden) return;
+    try {
+      await reel.play();
+      if (reel !== active || document.hidden || composer.open) reel.pause();
+    } catch (error) {
+      if (reel !== active) return;
+      if (!reel.muted && error.name === 'NotAllowedError') {
+        reel.muted = true;
+        showSound();
+        return start(reel);
+      }
+      showPlayback();
+    }
+  }
+
+  function cue() {
+    const album = albums.get(active);
+    document.body.classList.toggle('album', !!album);
+    if (album) showPhoto(album);
+    active.loop = true;
+    if (active.currentTime > .01) active.currentTime = 0;
+    active.muted = muted || active.hasAttribute('data-silent');
+    showSound();
+    play.disabled = !!album && sound.disabled;
+    showPlayback();
+    if (!document.hidden && !play.disabled) start(active);
+  }
+
+  function activate() {
+    const index = Math.round(feed.scrollTop / feed.clientHeight);
+    const reel = reels[index];
+    if (!reel || reel === active) return;
+    active?.pause();
+    active = reel;
+    showProject(active.parentElement.dataset);
+    if (reels.length > 1) position.textContent = `${index + 1} / ${reels.length}`;
+    prev.disabled = index === 0;
+    next.disabled = index === reels.length - 1;
+    cue();
+  }
+
+  function toggle() {
+    if (play.disabled) return;
+    if (active.paused) start(active);
+    else active.pause();
+  }
+
+  document.querySelector('nav').hidden = reels.length < 2;
+  feed.addEventListener('play', showPlayback, true);
+  feed.addEventListener('pause', showPlayback, true);
+  feed.addEventListener('timeupdate', progress, true);
+  feed.addEventListener('seeked', progress, true);
+  feed.addEventListener('loadedmetadata', progress, true);
+  feed.onscroll = activate;
+  window.onresize = () => {
+    active.scrollIntoView({ behavior: 'instant' });
+    const album = albums.get(active);
+    if (album) album.strip.scrollTo({left: album.index * album.strip.clientWidth, behavior: 'instant'});
+  };
+  feed.onclick = play.onclick = toggle;
+  seek.oninput = () => { active.currentTime = seek.valueAsNumber; progress(); };
+  sound.onclick = () => {
+    muted = !active.muted;
+    active.muted = muted;
+    showSound();
+    try { localStorage.setItem(soundKey, muted ? 'off' : 'on'); } catch {}
+  };
+  prev.onclick = () => active.parentElement.previousElementSibling.scrollIntoView();
+  next.onclick = () => active.parentElement.nextElementSibling.scrollIntoView();
+  left.onclick = () => movePhoto(-1);
+  right.onclick = () => movePhoto(1);
+  document.onkeydown = event => {
+    if (composer.open || event.target === projects || event.target === seek) return;
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === 'ArrowDown') next.click();
+    else if (event.key === 'ArrowUp') prev.click();
+    else if (event.key === 'ArrowLeft' && albums.has(active)) left.click();
+    else if (event.key === 'ArrowRight' && albums.has(active)) right.click();
+    else if (event.key === ' ' && event.target.tagName !== 'BUTTON') toggle();
+    else return;
+    event.preventDefault();
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      resume = !active.paused;
+      active.pause();
+    } else if (resume && !play.disabled) start(active);
+  });
+  activate();
+  if (location.protocol === 'http:' || location.protocol === 'https:') {
+    const refresh = document.querySelector('#refresh');
+    const notice = document.querySelector('#notice');
+    refresh.hidden = false;
+    let version = document.querySelector('meta[name="feed-version"]')?.content;
+    let checking = false, reloadPending = false, noticeTimer;
+    function toast(text) {
+      clearTimeout(noticeTimer);
+      notice.textContent = text;
+      noticeTimer = setTimeout(() => { notice.textContent = ''; }, 2500);
+    }
+    function reload(manual) {
+      if (composer.open || [...drafts.values()].some(d => d.pending)) return;
+      if ([...drafts.values()].some(d => d.text.trim())) {
+        if (!manual) {
+          if (!reloadPending) toast('New shorts. Finish your reply to refresh.');
+          reloadPending = true;
+          return;
+        }
+        if (!confirm('Refresh and discard your unsent reply?')) return;
+      }
+      history.scrollRestoration = 'manual';
+      location.reload();
+    }
+    async function checkFeed(manual = false) {
+      if (checking || document.hidden || composer.open) return;
+      checking = true;
+      if (manual) refresh.classList.add('busy');
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 4000);
+      try {
+        const response = await fetch(location.pathname, {method: 'HEAD', cache: 'no-store', signal: controller.signal});
+        if (!response.ok) throw new Error();
+        const latest = response.headers.get('ETag')?.replaceAll('"','');
+        if (latest && version && latest !== version) reload(manual);
+        else if (manual) toast('Up to date');
+        version ??= latest;
+      } catch {
+        if (manual) toast('Can’t reach your Mac. Check Wi-Fi.');
+      } finally {
+        clearTimeout(timer);
+        checking = false;
+        if (manual) setTimeout(() => refresh.classList.remove('busy'), 500);
+      }
+    }
+    refresh.onclick = () => checkFeed(true);
+    document.addEventListener('visibilitychange', () => checkFeed());
+    window.addEventListener('pageshow', () => checkFeed());
+    window.addEventListener('focus', () => checkFeed());
+    composer.addEventListener('close', () => checkFeed());
+    setInterval(() => checkFeed(), 5000);
+    checkFeed();
+  }
+</script>
+</body>
+</html>

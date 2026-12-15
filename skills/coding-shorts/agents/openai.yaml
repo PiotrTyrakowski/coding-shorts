@@ -1,0 +1,4 @@
+interface:
+  display_name: "Coding Shorts"
+  short_description: "Watch what changed overnight and what still needs you"
+  default_prompt: "Use $coding-shorts to show me what changed in this run and where the project stands."

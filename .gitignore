@@ -1,0 +1,16 @@
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+.coding-shorts/
+.morning-reels/
+.audit/
+.agents/
+.claude/
+.cursor/
+AGENTS.md
+CLAUDE.md
+skills-lock.json
+/demo/
+/launch/
+/coding-shorts.zip
