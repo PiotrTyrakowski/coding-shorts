@@ -56,8 +56,9 @@ def install(target, source, upgrade):
         target.rename(backup)
         print(f"Saved previous copy in {backup}")
     target.parent.mkdir(parents=True, exist_ok=True)
-    if source.parent != SOURCE.parent or target.parents[2] == ROOT:
-        relative = Path("../..") / source.relative_to(target.parents[2])
+    base = target.parents[2]
+    if source.parent == base / ".agents/skills" or base == ROOT:
+        relative = Path("../..") / source.relative_to(base)
         try:
             target.symlink_to(relative, target_is_directory=True)
             return
@@ -105,10 +106,15 @@ def overview(base):
     text = [(base / n).read_text(encoding="utf-8") if (base / n).is_file() else ""
             for n in ("AGENTS.md", "CLAUDE.md")]
     print(f"Coding Shorts · {base.name}")
-    for agent in (".agents", ".claude", ".cursor"):
+    locations = {"Codex": (".agents", ".codex"), "Claude Code": (".claude",),
+                 "Cursor": (".agents", ".cursor")}
+    for agent, folders in locations.items():
         for skill in ("coding-shorts", "setup-coding-shorts"):
-            path = Path(agent) / "skills" / skill / "SKILL.md"
-            scope = "project" if (base / path).exists() else "user" if (Path.home() / path).exists() else "missing"
+            scope = "missing"
+            for name, root in (("project", base), ("user", Path.home())):
+                if any((root / folder / "skills" / skill / "SKILL.md").is_file() for folder in folders):
+                    scope = name
+                    break
             print(f"  {agent} {skill}  {scope}")
     for name, rule in (("Long runs", TRIGGER), ("Wi-Fi feed", WIFI), ("Agent replies", REPLIES)):
         count = sum(rule in content for content in text)
